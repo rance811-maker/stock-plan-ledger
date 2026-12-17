@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths-ignore: ['ledger/**', 'README.md']
-  workflow_dispatch:
+  workflow_dispatch:        # 也可在 GitHub 的 Actions 页面手动运行
 permissions:
   contents: write
   pages: write
