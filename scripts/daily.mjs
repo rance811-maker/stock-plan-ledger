@@ -98,7 +98,7 @@ async function getBars(s) {
   const errors = [];
   for (const fn of ORDER[s.market]) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      try { return { bars: clean(await fn(s), s.market), source: fn.name, errors }; }
+      try { return { bars: clean(await fn(s), s.market).slice(-1500), source: fn.name, errors }; } // 统一最多用最近 1500 根（约 6 年），三个市场回测区间可比
       catch (e) { errors.push(`${fn.name}: ${e.message}`); await new Promise(r => setTimeout(r, 800)); }
     }
   }
