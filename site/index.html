@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计划验证账本｜买卖计划到底有没有用</title>
+<meta name="description" content="用写死的规则给股票出买卖计划，每天公开记账，到期拿真实行情对答案。仅供研究学习，不构成投资建议。">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">账</span><div><b>计划验证账本</b><small>规则写死 · 每日记账 · 到期对账</small></div></div>
+  <nav class="tabs" role="tablist"><button role="tab" data-tab="stock">个股分析</button><button role="tab" data-tab="ledger">验证账本</button></nav>
+</header>
+<nav id="secnav" class="secnav" aria-label="本页板块"></nav>
+<div id="err" class="err" hidden></div>
+<main id="main"><p class="loading">正在加载…</p></main>
+<footer id="foot" class="foot"></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

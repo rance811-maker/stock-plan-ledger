@@ -1,0 +1,40 @@
+name: 每日记账与发布
+on:
+  schedule:
+    - cron: '30 23 * * 1-5'   # 周一至周五 23:30 UTC：美股已收盘（21:00 UTC 前后），亚洲市场尚未开盘
+  push:
+    branches: [main]
+    paths-ignore: ['ledger/**', 'README.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: daily
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 抓行情、记账、对账、回测
+        run: node scripts/daily.mjs
+      - name: 提交账本（只新增文件，从不改写）
+        run: |
+          git config user.name "ledger-bot"
+          git config user.email "ledger-bot@users.noreply.github.com"
+          git add ledger
+          git diff --cached --quiet || (git commit -m "ledger: $(date -u +%F) 记账" && git pull --rebase && git push)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
