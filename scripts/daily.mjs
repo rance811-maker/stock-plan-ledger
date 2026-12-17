@@ -39,6 +39,16 @@ async function tencent(s) {
     if (rows?.length) break;
   }
   if (!rows?.length) throw new Error('empty');
+  // 腾讯单次最多给约 800 根。不够长时，再往前要一段（结束日 = 已有数据第一天的前一天），拼起来让回测覆盖更久。
+  for (let k = 0; k < 2 && rows.length < 1500; k++) {
+    try {
+      const end = new Date(Date.parse(rows[0][0]) - 864e5).toISOString().slice(0, 10);
+      const j = await getJSON(`https://web.ifzq.gtimg.cn/appstock/app/${ep}/get?param=${code},day,,${end},800,qfq`);
+      const d = j?.data?.[code], older = (d?.qfqday || d?.day || []).filter(r => r[0] < rows[0][0]);
+      if (!older.length) break;
+      rows = older.concat(rows);
+    } catch { break; }
+  }
   return rows.map(r => ({ d: r[0], o: num(r[1]), c: num(r[2]), h: num(r[3]), l: num(r[4]), v: num(r[5]) || 0 }));
 }
 async function eastmoney(s) {
@@ -197,4 +207,4 @@ await writeJSON(path.join(DATA, 'backtest.json'), backtest);
 await writeJSON(path.join(DATA, 'meta.json'), { rulesVersion: E.RULES_VERSION, generatedAt: startedAt, finishedAt: new Date().toISOString(), mock: MOCK, markets: asOf, failed, repo: process.env.GITHUB_REPOSITORY || 'rance811-maker/stock-plan-ledger' });
 console.log(`回测：${backtest.overall.n} 份计划，${backtest.signalRange?.from} ~ ${backtest.signalRange?.to}，判定 ${backtest.overall.verdict}`);
 console.log(`  A: 计划 ${(backtest.overall.stratMean * 100).toFixed(2)}% vs 持有 ${(backtest.overall.bhMean * 100).toFixed(2)}%  t=${backtest.overall.tA?.toFixed(2)}；跌市 计划 ${(backtest.regimes.down.stratMean * 100).toFixed(2)}% vs 持有 ${(backtest.regimes.down.bhMean * 100).toFixed(2)}%（${backtest.regimes.down.n} 份）`);
-for (const m of Object.keys(MARKET_NAME)) console.log(`  ${MARKET_NAME[m]} 行情截至 ${asOf[m].asOf}，来源 ${JSON.stringify(asOf[m].sources)}，回测 ${backtest.perMarket[m].signalRange?.from} ~ ${backtest.perMarket[m].signalRange?.to}`);
+for (const m of Object.keys(MARKET_NAME)) { const ns = okStocks.filter(s => s.market === m).map(s => sources[s.id].bars); console.log(`  ${MARKET_NAME[m]} 行情截至 ${asOf[m].asOf}，来源 ${JSON.stringify(asOf[m].sources)}，日线根数 ${Math.min(...ns)}~${Math.max(...ns)}，回测 ${backtest.perMarket[m].signalRange?.from} ~ ${backtest.perMarket[m].signalRange?.to}，${backtest.perMarket[m].n} 份`); }
