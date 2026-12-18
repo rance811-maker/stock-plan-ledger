@@ -29,7 +29,7 @@ const seg = (key, cur) => `<div class="seg" data-seg="${key}">${MK.map(m => `<bu
 const badge = v => `<span class="badge ${v === '有效' ? 'good' : v === '部分有效' ? 'mid' : v === '无效' ? 'bad' : ''}">${v}</span>`;
 function mk(el, opt) { if (!el || !window.echarts) return; const c = echarts.init(el); c.setOption(opt); charts.push(c); return c; }
 function runHook(id) { if (hooks[id] && !ran.has(id)) { ran.add(id); hooks[id](); } }
-function openSec(id) { const el = document.getElementById(id); if (!el) return; el.classList.add('open'); S.open[id] = true; el.querySelector('.acc-h').setAttribute('aria-expanded', 'true'); runHook(id); }
+function openSec(id) { const el = document.getElementById(id), h = el?.querySelector('.acc-h'); if (!h) return; el.classList.add('open'); S.open[id] = true; h.setAttribute('aria-expanded', 'true'); runHook(id); charts.forEach(c => c.resize()); }
 function mount(html) {
   charts.forEach(c => c.dispose()); charts = []; ran = new Set(); hooks = {};
   $('#main').innerHTML = html;
@@ -51,7 +51,7 @@ function setURL() { const u = new URLSearchParams(); if (S.tab === 'ledger') u.s
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a'); if (!t) return;
   if (t.dataset.tab) { S.tab = t.dataset.tab; setURL(); render(); scrollTo(0, 0); }
-  else if (t.dataset.go) { openSec(t.dataset.go); document.getElementById(t.dataset.go).scrollIntoView(); }
+  else if (t.dataset.go) { $('#err').hidden = true; openSec(t.dataset.go); document.getElementById(t.dataset.go)?.scrollIntoView(); }
   else if (t.classList.contains('acc-h')) { if (t.hasAttribute('data-lock')) return; const s = t.parentElement, on = !s.classList.contains('open'); s.classList.toggle('open', on); S.open[s.id] = on; t.setAttribute('aria-expanded', on); if (on) { runHook(s.id); charts.forEach(c => c.resize()); } }
   else if (t.parentElement?.dataset.seg) { S[t.parentElement.dataset.seg] = t.dataset.v; S.showAll = false; S.nEntries = 5; render(true); }
   else if (t.dataset.sym) { S.symbol = t.dataset.sym; S.tab = 'stock'; setURL(); render(); scrollTo(0, 0); }
