@@ -27,7 +27,12 @@ async function yahoo(s) {
   const j = await getJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=6y&interval=1d`);
   const r = j?.chart?.result?.[0]; if (!r?.timestamp) throw new Error('empty');
   const q = r.indicators.quote[0], fmt = new Intl.DateTimeFormat('en-CA', { timeZone: r.meta.exchangeTimezoneName, year: 'numeric', month: '2-digit', day: '2-digit' });
-  return r.timestamp.map((t, i) => ({ d: fmt.format(t * 1000), o: num(q.open[i]), h: num(q.high[i]), l: num(q.low[i]), c: num(q.close[i]), v: num(q.volume[i]) || 0 }));
+  const bars = r.timestamp.map((t, i) => ({ d: fmt.format(t * 1000), o: num(q.open[i]), h: num(q.high[i]), l: num(q.low[i]), c: num(q.close[i]), v: num(q.volume[i]) || 0 }));
+  // Yahoo 收盘后几个小时内，最新一根日线的 close 常常还是空的，但 meta 里已有正式收盘价。
+  // 只在“这根就是刚结束的那个交易时段、且行情时间已到收盘”时补上，否则这一天会被当成无效数据丢掉、晚一天才记账。
+  const n = bars.length - 1, reg = r.meta.currentTradingPeriod?.regular;
+  if (n >= 0 && !Number.isFinite(bars[n].c) && reg && r.timestamp[n] >= reg.start && r.meta.regularMarketTime >= reg.end - 60 && Number.isFinite(num(r.meta.regularMarketPrice))) bars[n].c = num(r.meta.regularMarketPrice);
+  return bars;
 }
 async function tencent(s) {
   const code = s.market === 'US' ? `us${s.code.replace('-', '.')}.${s.x}` : s.market === 'HK' ? 'hk' + s.code : (/^[569]/.test(s.code) ? 'sh' : 'sz') + s.code;
