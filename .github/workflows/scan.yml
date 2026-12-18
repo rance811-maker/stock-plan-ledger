@@ -1,0 +1,16 @@
+name: 产业扫描（一次性研究）
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/industry_scan.mjs', '.github/workflows/scan.yml']
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/industry_scan.mjs
